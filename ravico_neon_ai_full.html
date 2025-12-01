@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAVICO NEON AI</title>
+
+<style>
+body { margin:0; background:#06080f; color:white; font-family:Arial; }
+.top { background:#0b1120; padding:15px; text-align:center;
+       font-size:24px; color:#4ab3ff; box-shadow:0 0 15px #4ab3ff; }
+.chat { height:80vh; overflow-y:auto; padding:12px; }
+.msg { margin:10px 0; padding:12px; border-radius:12px; max-width:80%; word-wrap:break-word; }
+.user { background:#0057ff; box-shadow:0 0 15px #0057ff; margin-left:auto; }
+.ai { background:#0f1625; border:1px solid #4ab3ff; box-shadow:0 0 12px #4ab3ff88; color:#c9e4ff; }
+.input-box { position:fixed; bottom:0; left:0; width:100%; display:flex; padding:10px; background:#0b1120; }
+.input-box input { flex:1; padding:14px; border:none; border-radius:10px; background:#121a2e; color:white; font-size:16px; }
+.input-box button { padding:14px 20px; margin-left:10px; background:#4ab3ff; border:none; border-radius:10px;
+                    color:white; font-size:16px; box-shadow:0 0 10px #4ab3ff; }
+.mode-btn { position:fixed; top:10px; right:10px; background:#4ab3ff; padding:6px 12px; border:none;
+            border-radius:8px; color:white; font-size:14px; }
+</style>
+
+</head>
+<body>
+
+<div class="top">RAVICO NEON AI</div>
+<button class="mode-btn" onclick="toggleMode()">Mode: Offline</button>
+
+<div id="chat" class="chat"></div>
+
+<div class="input-box">
+  <input id="txt" placeholder="Ask anything...">
+  <button onclick="sendMsg()">Send</button>
+</div>
+
+<script>
+let mode = "offline";
+let OPENAI_KEY = ""; // Add your API key if you want online mode
+
+function toggleMode(){
+  mode = mode === "offline" ? "online" : "offline";
+  document.querySelector(".mode-btn").innerText =
+      "Mode: " + (mode === "offline" ? "Offline" : "Online");
+}
+
+function addMsg(text, type){
+  let div = document.createElement("div");
+  div.className = "msg " + type;
+  div.innerText = text;
+  document.getElementById("chat").appendChild(div);
+  document.getElementById("chat").scrollTop = 999999;
+}
+
+function miniAI(q){
+  q = q.toLowerCase();
+  if(q.includes("hello")) return "Hello! I'm RAVICO Neon AI 💙";
+  if(q.includes("name")) return "I'm RAVICO, your neon AI assistant.";
+  if(q.includes("story")) return "Once a kid created RAVICO, the Neon AI hero...";
+  if(q.includes("math")) return "Try: 12 × 7, 45 + 89, etc.";
+  return "Offline thinking: " + q;
+}
+
+async function realAI(q){
+  if(!OPENAI_KEY) return "❌ Add API key inside code for online mode.";
+  try{
+    let r = await fetch("https://api.openai.com/v1/chat/completions",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+OPENAI_KEY
+      },
+      body:JSON.stringify({
+        model:"gpt-4o-mini",
+        messages:[{role:"user",content:q}]
+      })
+    });
+    let j = await r.json();
+    return j.choices?.[0]?.message?.content || "Error.";
+  }catch(e){ return "Error: "+e; }
+}
+
+async function sendMsg(){
+  let box=document.getElementById("txt");
+  let txt=box.value.trim();
+  if(!txt) return;
+  addMsg(txt,"user");
+  box.value="";
+
+  if(txt.startsWith("/image ")){
+    addMsg("Generating image...","ai");
+    addMsg("DALL·E not enabled (needs API key).","ai");
+    return;
+  }
+
+  if(mode==="offline"){
+    setTimeout(()=>addMsg(miniAI(txt),"ai"),200);
+  } else {
+    addMsg("Thinking...","ai");
+    let rep = await realAI(txt);
+    addMsg(rep,"ai");
+  }
+}
+</script>
+
+</body>
+</html>
